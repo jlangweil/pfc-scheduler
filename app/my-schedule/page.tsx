@@ -10,6 +10,7 @@ import { aircraft } from "@/lib/mockData"
 import { Reservation } from "@/lib/types"
 import Sidebar from "@/components/Sidebar"
 import BookingModal from "@/components/BookingModal"
+import PageHeader from "@/components/PageHeader"
 
 const statusConfig: Record<string, { icon: React.ElementType; color: string; bg: string; label: string }> = {
   confirmed: { icon: CheckCircle2, color: "text-green-700",  bg: "bg-green-50 border-green-200",  label: "Confirmed" },
@@ -50,16 +51,11 @@ export default function MySchedulePage() {
       <Sidebar onNewBooking={() => { setEditRes(undefined); setBookingOpen(true) }} />
 
       <div className="flex-1 flex flex-col min-w-0 pb-16 sm:pb-0">
-        {/* Header */}
-        <header className="bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 px-4 sm:px-6 py-4 sticky top-0 z-20">
-          <div className="flex items-center gap-3">
-            <User className="w-5 h-5 text-zinc-500" />
-            <div>
-              <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">My Schedule</h1>
-              <p className="text-xs text-zinc-500">{user.name}</p>
-            </div>
-          </div>
-        </header>
+        <PageHeader
+          icon={<User className="w-5 h-5" />}
+          title="My Schedule"
+          subtitle={user.name}
+        />
 
         {/* Stats */}
         <div className="px-4 sm:px-6 py-4 flex gap-3 flex-wrap">

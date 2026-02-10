@@ -63,6 +63,7 @@ export default function BookingModal({
   const [notes,    setNotes]      = useState(existingReservation?.notes    ?? "")
   const [status,   setStatus]     = useState<Reservation["status"]>(existingReservation?.status ?? "confirmed")
   const [error,    setError]      = useState("")
+  const [saving,   setSaving]     = useState(false)
 
   // Reset form when modal opens
   useEffect(() => {
@@ -87,7 +88,7 @@ export default function BookingModal({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setError("")
     const start = fromDatetimeLocal(startStr)
@@ -112,10 +113,17 @@ export default function BookingModal({
       status,
     }
 
-    if (isEdit) {
-      updateReservation(existingReservation!.id, payload)
-    } else {
-      addReservation(payload)
+    setSaving(true)
+    const result = isEdit
+      ? await updateReservation(existingReservation!.id, payload)
+      : await addReservation(payload)
+    setSaving(false)
+
+    if (!result.ok) {
+      setError(result.error === "conflict"
+        ? "This aircraft is already booked during that time. Please choose a different time or aircraft."
+        : "Something went wrong. Please try again.")
+      return
     }
     onClose()
   }
@@ -249,9 +257,9 @@ export default function BookingModal({
                 Delete
               </Button>
             )}
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-            <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white">
-              {isEdit ? "Save Changes" : "Book Now"}
+            <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+            <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white" disabled={saving}>
+              {saving ? "Saving…" : isEdit ? "Save Changes" : "Book Now"}
             </Button>
           </DialogFooter>
         </form>

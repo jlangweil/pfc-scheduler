@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { CalendarDays, Wrench, User, LogOut, Plane, Plus } from "lucide-react"
+import { CalendarDays, Wrench, User, LogOut, Plane, Plus, Shield } from "lucide-react"
 import { useAuth } from "@/contexts/AuthContext"
 
 const navItems = [
@@ -70,6 +70,26 @@ export default function Sidebar({ onNewBooking }: Props) {
               </Link>
             )
           })}
+
+          {/* Admin section — only visible to admins */}
+          {user?.role === "admin" && (
+            <>
+              <div className="pt-3 pb-1 px-1">
+                <span className="text-[10px] font-semibold text-zinc-400 dark:text-zinc-500 uppercase tracking-wide">Admin</span>
+              </div>
+              <Link
+                href="/admin/users"
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
+                  ${pathname.startsWith("/admin/users")
+                    ? "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400"
+                    : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-200"
+                  }`}
+              >
+                <Shield className="w-4 h-4 shrink-0" />
+                Users
+              </Link>
+            </>
+          )}
         </nav>
 
         {/* User info + logout */}

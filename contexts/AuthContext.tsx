@@ -2,11 +2,11 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from "react"
 import { User } from "@/lib/types"
-import { DEMO_USER_ID } from "@/lib/mockData"
+import { loginUser } from "@/lib/actions/auth"
 
 interface AuthContextValue {
   user: User | null
-  login: (username: string, _password: string) => boolean
+  login: (username: string, password: string) => Promise<boolean>
   logout: () => void
 }
 
@@ -14,11 +14,9 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 const STORAGE_KEY = "skyscheduler_user"
 
-// Any username/password works for now — just needs non-empty fields
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
 
-  // Restore session from localStorage on mount
   useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY)
@@ -26,13 +24,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {}
   }, [])
 
-  function login(username: string, _password: string): boolean {
-    if (!username.trim()) return false
-    const u: User = {
-      id: DEMO_USER_ID,
-      name: username.trim(),
-      email: `${username.trim().toLowerCase().replace(/\s+/g, ".")}@skyscheduler.local`,
-    }
+  async function login(username: string, password: string): Promise<boolean> {
+    const u = await loginUser(username.trim(), password)
+    if (!u) return false
     setUser(u)
     localStorage.setItem(STORAGE_KEY, JSON.stringify(u))
     return true

@@ -24,9 +24,7 @@ export default function LoginPage() {
       return
     }
     setLoading(true)
-    // Simulate a brief network delay
-    await new Promise(r => setTimeout(r, 600))
-    const ok = login(username, password)
+    const ok = await login(username, password)
     setLoading(false)
     if (ok) router.push("/")
     else setError("Invalid credentials. Please try again.")
@@ -59,7 +57,7 @@ export default function LoginPage() {
             Sign in
           </h2>
           <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-6">
-            Enter any username and password to continue.
+            Enter your credentials to continue.
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -68,7 +66,7 @@ export default function LoginPage() {
               <Input
                 id="username"
                 type="text"
-                placeholder="e.g. Alex Johnson"
+                placeholder="Username"
                 value={username}
                 onChange={e => setUsername(e.target.value)}
                 autoFocus
@@ -106,7 +104,7 @@ export default function LoginPage() {
           </form>
 
           <p className="text-xs text-zinc-400 text-center mt-5">
-            Any username · Any password · All access
+            Contact your administrator for access.
           </p>
         </div>
       </div>

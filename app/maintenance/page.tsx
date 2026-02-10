@@ -10,6 +10,7 @@ import { aircraft } from "@/lib/mockData"
 import { MaintenanceRecord } from "@/lib/types"
 import Sidebar from "@/components/Sidebar"
 import BookingModal from "@/components/BookingModal"
+import PageHeader from "@/components/PageHeader"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -42,13 +43,7 @@ export default function MaintenancePage() {
   const [editing, setEditing] = useState<MaintenanceRecord | null>(null)
   const [filterAc, setFilterAc] = useState("all")
 
-  // Auth guard
-  useEffect(() => {
-    if (!user) router.push("/login")
-  }, [user, router])
-  if (!user) return null
-
-  // Form state
+  // Form state — must be declared before any early return (Rules of Hooks)
   const [fAircraftId, setFAircraftId]   = useState("ac1")
   const [fType,       setFType]         = useState<MaintenanceRecord["type"]>("100hr")
   const [fDesc,       setFDesc]         = useState("")
@@ -57,6 +52,12 @@ export default function MaintenancePage() {
   const [fStatus,     setFStatus]       = useState<MaintenanceRecord["status"]>("scheduled")
   const [fMechanic,   setFMechanic]     = useState("")
   const [fNotes,      setFNotes]        = useState("")
+
+  // Auth guard
+  useEffect(() => {
+    if (!user) router.push("/login")
+  }, [user, router])
+  if (!user) return null
 
   function openNew() {
     setEditing(null)
@@ -106,33 +107,31 @@ export default function MaintenancePage() {
       <Sidebar onNewBooking={() => setBookingOpen(true)} />
 
       <div className="flex-1 flex flex-col min-w-0 pb-16 sm:pb-0">
-        {/* Header */}
-        <header className="bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 px-4 sm:px-6 py-4 flex items-center justify-between gap-3 sticky top-0 z-20">
-          <div className="flex items-center gap-3">
-            <Wrench className="w-5 h-5 text-zinc-500" />
-            <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Maintenance</h1>
-          </div>
-          <div className="flex items-center gap-2">
-            {/* Aircraft filter */}
-            <Select value={filterAc} onValueChange={setFilterAc}>
-              <SelectTrigger className="h-8 text-xs w-36">
-                <SelectValue placeholder="All aircraft" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Aircraft</SelectItem>
-                {aircraft.map(ac => (
-                  <SelectItem key={ac.id} value={ac.id}>
-                    <span className="font-mono">{ac.tailNumber}</span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button size="sm" onClick={openNew} className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5 h-8">
-              <Plus className="w-4 h-4" />
-              <span className="hidden sm:inline">Add Record</span>
-            </Button>
-          </div>
-        </header>
+        <PageHeader
+          icon={<Wrench className="w-5 h-5" />}
+          title="Maintenance"
+          actions={
+            <div className="flex items-center gap-2">
+              <Select value={filterAc} onValueChange={setFilterAc}>
+                <SelectTrigger className="h-8 text-xs w-36">
+                  <SelectValue placeholder="All aircraft" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Aircraft</SelectItem>
+                  {aircraft.map(ac => (
+                    <SelectItem key={ac.id} value={ac.id}>
+                      <span className="font-mono">{ac.tailNumber}</span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button size="sm" onClick={openNew} className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5 h-8">
+                <Plus className="w-4 h-4" />
+                <span className="hidden sm:inline">Add Record</span>
+              </Button>
+            </div>
+          }
+        />
 
         {/* Aircraft summary row */}
         <div className="px-4 sm:px-6 py-3 flex flex-wrap gap-3">

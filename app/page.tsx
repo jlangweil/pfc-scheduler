@@ -2,17 +2,12 @@
 
 import { useState, useCallback, useEffect } from "react"
 import { useRouter } from "next/navigation"
-import {
-  format, addWeeks, subWeeks, addMonths, subMonths,
-  startOfWeek, addDays, subDays,
-} from "date-fns"
-import { ChevronLeft, ChevronRight, CalendarDays, LayoutGrid } from "lucide-react"
+import { format, startOfWeek, addDays, subDays } from "date-fns"
+import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ThemeToggleIcon } from "@/components/ThemeToggle"
 import { Button } from "@/components/ui/button"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import WeeklyCalendar, { SlotClickPayload } from "@/components/WeeklyCalendar"
-import MonthlyCalendar from "@/components/MonthlyCalendar"
 import AircraftLegend from "@/components/AircraftLegend"
-import StatsBar from "@/components/StatsBar"
 import Sidebar from "@/components/Sidebar"
 import BookingModal from "@/components/BookingModal"
 import { aircraft } from "@/lib/mockData"
@@ -21,7 +16,7 @@ import { useAuth } from "@/contexts/AuthContext"
 import { useReservations } from "@/contexts/ReservationContext"
 import { useIsMobile } from "@/hooks/useIsMobile"
 
-type ViewMode = "week" | "month"
+type ViewMode = "1day" | "3day" | "7day"
 
 export default function CalendarPage() {
   const { user } = useAuth()
@@ -29,28 +24,16 @@ export default function CalendarPage() {
   const { reservations } = useReservations()
   const isMobile = useIsMobile(640)
 
-  const [view, setView]               = useState<ViewMode>("week")
+  const [view, setView]               = useState<ViewMode>("1day")
   const [currentDate, setCurrentDate] = useState(new Date())
   const [selectedAircraft, setSelectedAircraft] = useState<string[]>(aircraft.map(a => a.id))
 
   // Booking modal state
-  const [bookingOpen, setBookingOpen]   = useState(false)
-  const [slotDate,    setSlotDate]      = useState<Date | undefined>()
-  const [slotHour,    setSlotHour]      = useState<number | undefined>()
-  const [slotAcId,    setSlotAcId]      = useState<string | undefined>()
-  const [editRes,     setEditRes]       = useState<Reservation | undefined>()
-
-  // Auth guard
-  useEffect(() => {
-    if (!user) router.push("/login")
-  }, [user, router])
-  if (!user) return null
-
-  // Compute visible days
-  const weekStart    = startOfWeek(currentDate, { weekStartsOn: 0 })
-  const mobileDays   = [subDays(currentDate, 1), currentDate, addDays(currentDate, 1)]
-  const desktopDays  = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
-  const visibleDays  = isMobile ? mobileDays : desktopDays
+  const [bookingOpen, setBookingOpen] = useState(false)
+  const [slotDate,    setSlotDate]    = useState<Date | undefined>()
+  const [slotHour,    setSlotHour]    = useState<number | undefined>()
+  const [slotAcId,    setSlotAcId]    = useState<string | undefined>()
+  const [editRes,     setEditRes]     = useState<Reservation | undefined>()
 
   const handleToggleAircraft = useCallback((id: string) => {
     setSelectedAircraft(prev =>
@@ -60,46 +43,42 @@ export default function CalendarPage() {
     )
   }, [])
 
-  function navigatePrev() {
-    if (view === "month") { setCurrentDate(d => subMonths(d, 1)); return }
-    setCurrentDate(d => isMobile ? subDays(d, 1) : subWeeks(d, 1))
-  }
-  function navigateNext() {
-    if (view === "month") { setCurrentDate(d => addMonths(d, 1)); return }
-    setCurrentDate(d => isMobile ? addDays(d, 1) : addWeeks(d, 1))
-  }
+  // Auth guard
+  useEffect(() => {
+    if (!user) router.push("/login")
+  }, [user, router])
+  if (!user) return null
 
-  // Click on empty time slot
+  // Compute visible days based on view mode
+  const weekStart   = startOfWeek(currentDate, { weekStartsOn: 0 })
+  const visibleDays =
+    view === "1day" ? [currentDate] :
+    view === "3day" ? [subDays(currentDate, 1), currentDate, addDays(currentDate, 1)] :
+    Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
+
+  const stepDays = view === "1day" ? 1 : view === "3day" ? 3 : 7
+  function navigatePrev() { setCurrentDate(d => subDays(d, stepDays)) }
+  function navigateNext() { setCurrentDate(d => addDays(d, stepDays)) }
+
   function handleSlotClick({ date, hour }: SlotClickPayload) {
     setSlotDate(date); setSlotHour(hour); setSlotAcId(undefined)
-    setEditRes(undefined)
-    setBookingOpen(true)
+    setEditRes(undefined); setBookingOpen(true)
   }
 
-  // Click on existing reservation
   function handleReservationClick(res: Reservation) {
     setEditRes(res); setSlotDate(undefined); setSlotHour(undefined)
     setBookingOpen(true)
   }
 
-  // Click on month day (opens new booking for that day at 9am)
-  function handleDayClick(day: Date) {
-    setSlotDate(day); setSlotHour(9); setSlotAcId(undefined)
-    setEditRes(undefined)
-    setBookingOpen(true)
-  }
-
   function openNewBooking() {
     setSlotDate(undefined); setSlotHour(undefined); setSlotAcId(undefined)
-    setEditRes(undefined)
-    setBookingOpen(true)
+    setEditRes(undefined); setBookingOpen(true)
   }
 
-  const periodLabel = view === "month"
-    ? format(currentDate, "MMMM yyyy")
-    : isMobile
-      ? format(currentDate, "EEE, MMM d")
-      : `${format(weekStart, "MMM d")} – ${format(addDays(weekStart, 6), "MMM d, yyyy")}`
+  const periodLabel =
+    view === "1day" ? format(currentDate, "EEE, MMM d, yyyy") :
+    view === "3day" ? `${format(subDays(currentDate, 1), "MMM d")} – ${format(addDays(currentDate, 1), "MMM d, yyyy")}` :
+    `${format(weekStart, "MMM d")} – ${format(addDays(weekStart, 6), "MMM d, yyyy")}`
 
   return (
     <div className="flex min-h-screen bg-zinc-50 dark:bg-zinc-950">
@@ -126,19 +105,8 @@ export default function CalendarPage() {
               </h2>
             </div>
 
-            {/* Right: view toggle */}
-            <Tabs value={view} onValueChange={v => setView(v as ViewMode)}>
-              <TabsList className="h-8">
-                <TabsTrigger value="week" className="flex items-center gap-1.5 px-2.5 text-xs">
-                  <CalendarDays className="w-3.5 h-3.5" />
-                  Week
-                </TabsTrigger>
-                <TabsTrigger value="month" className="flex items-center gap-1.5 px-2.5 text-xs">
-                  <LayoutGrid className="w-3.5 h-3.5" />
-                  Month
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
+            {/* Right: theme toggle */}
+            <ThemeToggleIcon />
           </div>
 
           {/* Aircraft filter row */}
@@ -151,13 +119,25 @@ export default function CalendarPage() {
           </div>
         </header>
 
-        {/* ── Stats bar ────────────────────────────────── */}
-        <div className="bg-white dark:bg-zinc-900 border-b border-zinc-100 dark:border-zinc-800 px-3 sm:px-5 py-2.5">
-          <StatsBar
-            reservations={reservations}
-            selectedAircraft={selectedAircraft}
-            weekStart={weekStart}
-          />
+        {/* ── View selector ─────────────────────────────── */}
+        <div className="bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 px-3 sm:px-5 py-3 flex items-center gap-2">
+          {([
+            { value: "1day", label: "1 Day"  },
+            { value: "3day", label: "3 Day"  },
+            { value: "7day", label: "7 Day"  },
+          ] as const).map(({ value, label }) => (
+            <button
+              key={value}
+              onClick={() => setView(value)}
+              className={`px-5 py-2 rounded-lg text-sm font-semibold transition-all ${
+                view === value
+                  ? "bg-blue-600 text-white shadow-sm"
+                  : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
         {/* ── Calendar ─────────────────────────────────── */}
@@ -166,25 +146,14 @@ export default function CalendarPage() {
             className="bg-white dark:bg-zinc-900 rounded-xl sm:rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-sm overflow-hidden flex flex-col"
             style={{ minHeight: isMobile ? 480 : 560 }}
           >
-            {view === "week" ? (
-              <WeeklyCalendar
-                days={visibleDays}
-                reservations={reservations}
-                aircraft={aircraft}
-                selectedAircraft={selectedAircraft}
-                onSlotClick={handleSlotClick}
-                onReservationClick={handleReservationClick}
-              />
-            ) : (
-              <MonthlyCalendar
-                currentMonth={currentDate}
-                reservations={reservations}
-                aircraft={aircraft}
-                selectedAircraft={selectedAircraft}
-                onDayClick={handleDayClick}
-                onReservationClick={handleReservationClick}
-              />
-            )}
+            <WeeklyCalendar
+              days={visibleDays}
+              reservations={reservations}
+              aircraft={aircraft}
+              selectedAircraft={selectedAircraft}
+              onSlotClick={handleSlotClick}
+              onReservationClick={handleReservationClick}
+            />
           </div>
         </main>
 
